@@ -138,6 +138,13 @@ build_target() {
         CROSS_COMPILE_ARM32="${CROSS_COMPILE_ARM32}"
     )
 
+    # kernel/Makefile picks the /proc/config.gz source from this. It has to be a
+    # command line variable: CONFIG_XIAOMI_MIUI has no Kconfig definition, so
+    # `make olddefconfig` would drop it from .config.
+    if [ "$OS_TYPE" == "miui" ]; then
+        MAKE_OPTS+=("MIUI_BUILD=1")
+    fi
+
     echo "[*] Cleaning ${OUT_DIR}..."
     rm -rf "${OUT_DIR}"
     mkdir -p "${OUT_DIR}"
