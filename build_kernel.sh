@@ -105,13 +105,28 @@ echo "[*] Cloning AnyKernel3..."
 git clone https://github.com/w8871227/AnyKernel3 -b kona --single-branch --depth=1 anykernel
 echo "[+] AnyKernel3 cloned successfully."
 echo "[*] Adjusting AnyKernel3..."
-# Keep ONLY the target device in the device check. The template ships a long
-# list of device.nameN entries; leaving them all would let this build pass the
-# device check on every listed model (unsafe: wrong dtb for those models).
-# Replace device.name1 in-place and delete all other device.nameN lines.
-sed -i "s/^device\.name1=.*/device.name1=${DEVICE_NAME}/" anykernel/anykernel.sh
-sed -i -E '/^device\.name([2-9]|[1-9][0-9]+)=/d' anykernel/anykernel.sh
-echo "[*] AnyKernel3 adjusted successfully (device check locked to ${DEVICE_NAME} only)."
+# Some models share this kernel build but report a different ro.product.device,
+# so the device check has to accept all of them.
+case "$DEVICE_NAME" in
+    lmi) AK_DEVICE_NAMES="lmi lmipro" ;;
+    *)   AK_DEVICE_NAMES="$DEVICE_NAME" ;;
+esac
+# The template ships every supported model as device.nameN; leaving them all
+# would let this build pass the device check on models with a different dtb
+# (unsafe). Rewrite the list down to the models this build actually supports.
+# Indexing must stay consecutive from 1, AnyKernel3 stops at the first gap.
+grep -q '^device\.name1=' anykernel/anykernel.sh || {
+    echo "[!] Error: device.name1 not found in anykernel/anykernel.sh"; exit 1; }
+awk -v names="$AK_DEVICE_NAMES" '
+    /^device\.name1=/ {
+        count = split(names, model, " ")
+        for (i = 1; i <= count; i++) print "device.name" i "=" model[i]
+        next
+    }
+    /^device\.name[0-9]+=/ { next }
+    { print }
+' anykernel/anykernel.sh > anykernel/anykernel.sh.tmp && mv anykernel/anykernel.sh.tmp anykernel/anykernel.sh
+echo "[*] AnyKernel3 adjusted successfully (device check: ${AK_DEVICE_NAMES})."
 echo "==========================================="
 
 # ==========================================
