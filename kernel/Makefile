@@ -130,7 +130,15 @@ $(obj)/configs.o: $(obj)/config_data.h
 
 targets += config_data.gz
 
-ifeq ($(CONFIG_XIAOMI_MIUI),y)
+# FIX: The build script used to inject CONFIG_XIAOMI_MIUI via `scripts/config`,
+# but that symbol has no Kconfig definition, so `make olddefconfig` drops it.
+# As a result this branch was always false and MIUI builds wrongly fell into
+# the AOSP branch below, packing the AOSP stock-defconfig (which lacks
+# CONFIG_SECURITY_PERF_EVENTS_RESTRICT) into /proc/config.gz and triggering the
+# VINTF "internal problem" popup. Use CONFIG_MIUI_ZRAM_MEMORY_TRACKING instead:
+# it is a real Kconfig symbol (drivers/block/zram/Kconfig) that survives
+# olddefconfig and is enabled by the build script only for MIUI builds.
+ifeq ($(CONFIG_MIUI_ZRAM_MEMORY_TRACKING),y)
 # Build for MIUI
 ifeq ($(CONFIG_MACH_XIAOMI_ALIOTH),y)
 $(obj)/config_data.gz: arch/arm64/configs/alioth_stock-defconfig FORCE

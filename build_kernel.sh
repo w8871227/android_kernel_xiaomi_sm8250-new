@@ -105,8 +105,13 @@ echo "[*] Cloning AnyKernel3..."
 git clone https://github.com/w8871227/AnyKernel3 -b kona --single-branch --depth=1 anykernel
 echo "[+] AnyKernel3 cloned successfully."
 echo "[*] Adjusting AnyKernel3..."
+# Keep ONLY the target device in the device check. The template ships a long
+# list of device.nameN entries; leaving them all would let this build pass the
+# device check on every listed model (unsafe: wrong dtb for those models).
+# Replace device.name1 in-place and delete all other device.nameN lines.
 sed -i "s/^device\.name1=.*/device.name1=${DEVICE_NAME}/" anykernel/anykernel.sh
-echo "[*] AnyKernel3 adjusted successfully."
+sed -i -E '/^device\.name([2-9]|[1-9][0-9]+)=/d' anykernel/anykernel.sh
+echo "[*] AnyKernel3 adjusted successfully (device check locked to ${DEVICE_NAME} only)."
 echo "==========================================="
 
 # ==========================================
