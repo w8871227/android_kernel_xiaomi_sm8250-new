@@ -143,6 +143,9 @@ build_target() {
     # `make olddefconfig` would drop it from .config.
     if [ "$OS_TYPE" == "miui" ]; then
         MAKE_OPTS+=("MIUI_BUILD=1")
+        # Same reason: the MIUI touch paths in lpm-levels.c and cpu-boost.c sit
+        # behind #ifdef CONFIG_XIAOMI_MIUI and otherwise compile to no-op stubs.
+        MAKE_OPTS+=("KCFLAGS=-DCONFIG_XIAOMI_MIUI")
     fi
 
     echo "[*] Cleaning ${OUT_DIR}..."
